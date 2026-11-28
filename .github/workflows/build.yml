@@ -31,6 +31,9 @@ jobs:
           mkdir -p ~/.android
           echo "count=0" > ~/.android/repositories.cfg
 
+      - name: Clean previous Android build artifacts
+        run: buildozer android clean
+        
       - name: Build APK
         run: yes | buildozer android debug
 
