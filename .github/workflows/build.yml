@@ -5,6 +5,9 @@ on: [push]
 jobs:
   build:
     runs-on: ubuntu-22.04
+    env:
+      JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
+
     steps:
       - uses: actions/checkout@v4
 
@@ -20,27 +23,23 @@ jobs:
             git zip unzip openjdk-17-jdk \
             python3-pip autoconf libtool \
             pkg-config zlib1g-dev libncurses5-dev \
-            libffi-dev libssl-dev \
-            python3.11 python3.11-dev python3.11-venv
+            libffi-dev libssl-dev adb
           pip install buildozer cython==0.29.37
 
-      - name: Force Python 3.11 as default
-        run: |
-          sudo update-alternatives --install \
-            /usr/bin/python3 python3 /usr/bin/python3.11 1
-          sudo update-alternatives --set python3 /usr/bin/python3.11
-          python3 --version
-
-      - name: Accept Android licenses
+      - name: Setup Android SDK licenses
         run: |
           mkdir -p ~/.android
           echo "count=0" > ~/.android/repositories.cfg
+          mkdir -p ~/.buildozer/android/platform
+          buildozer android debug 2>&1 || true
+          SDKMANAGER=$(find ~/.buildozer -name "sdkmanager" 2>/dev/null | head -1)
+          if [ -n "$SDKMANAGER" ]; then
+            yes | $SDKMANAGER --licenses || true
+            yes | $SDKMANAGER "build-tools;33.0.2" || true
+          fi
 
       - name: Build APK
-        run: |
-          export PYTHONPATH=""
-          export PATH="/usr/bin:$PATH"
-          buildozer android debug
+        run: yes | buildozer android debug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
